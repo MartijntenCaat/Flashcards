@@ -26,24 +26,24 @@ class Flashcard {
         return definition;
     }
 
-    public boolean isCorrectAnswer(String answer) {
-        return this.getDefinition().equals(answer);
-    }
-
     public void setDefinition(String newDefinition) {
         definition = newDefinition;
+    }
+
+    public boolean isCorrectAnswer(String answer) {
+        return this.getDefinition().equals(answer);
     }
 
     public int getErrors() {
         return errors;
     }
 
-    public void incError() {
-        errors++;
-    }
-
     public void setErrors(int newErrors) {
         errors = newErrors;
+    }
+
+    public void incError() {
+        errors++;
     }
 
     public void resetErrors() {
@@ -56,18 +56,78 @@ public class Main {
     private ArrayList<String> logFile;
     private Scanner userScanner;
     private boolean isUpAndRunning;
+    private boolean isImportRequested;
+    private boolean isExportRequested;
+    private String importFileLocation;
+    private String exportFileLocation;
 
     private Main() {
         this.flashcardList = new ArrayList<>();
         this.userScanner = new Scanner(System.in);
         this.logFile = new ArrayList<>();
         this.isUpAndRunning = true;
+        this.isImportRequested = false;
+        this.isExportRequested = false;
+    }
+
+    public static void main(String[] args) {
+        Main main = new Main();
+        main.collectArgs(args);
+
+        if (main.isImportRequested) {
+            main.importCardFile(main.importFileLocation);
+        }
+
+        while (main.isUpAndRunning) {
+            main.runGameByAction();
+        }
+
+        if (main.isExportRequested) {
+            main.exportCardListToFile(main.exportFileLocation);
+        }
+    }
+
+    boolean isImportRequested() {
+        return isImportRequested;
+    }
+
+    private void setImportRequested(boolean value) {
+        isImportRequested = true;
+    }
+
+    private boolean isExportRequested() {
+        return isExportRequested;
+    }
+
+    private void setExportRequested(boolean value) {
+        isExportRequested = true;
     }
 
     private void exitGame() {
         isUpAndRunning = false;
         userScanner.close();
         outputMsgAndLog("Bye bye!");
+    }
+
+    private void collectArgs(String[] args) {
+        for (int i = 0; i < args.length; ) {
+            String firstArg = args[i];
+            i++;
+            String secondArg = args[i];
+            i++;
+
+            if (firstArg.equals("-import")) {
+                setImportRequested(true);
+                importFileLocation = secondArg;
+                continue;
+            }
+
+            if (firstArg.equals("-export")) {
+                setExportRequested(true);
+                exportFileLocation = secondArg;
+
+            }
+        }
     }
 
     private void runGameByAction() {
@@ -83,10 +143,10 @@ public class Main {
                 removeCard();
                 break;
             case "import":
-                importCardFile();
+                importCardFile(askImportFileName());
                 break;
             case "export":
-                exportCardListToFile();
+                exportCardListToFile(askExportFileName());
                 break;
             case "ask":
                 runFlashCardGame();
@@ -106,6 +166,13 @@ public class Main {
             default:
                 break;
         }
+    }
+
+    private String askImportFileName() {
+        outputMsgAndLog("File name:");
+        String filename = userScanner.nextLine();
+        applicationLogger(filename);
+        return filename;
     }
 
     private void addCard() {
@@ -238,11 +305,8 @@ public class Main {
         }
     }
 
-    private void importCardFile() {
-        outputMsgAndLog("File name:");
-        File file = new File(userScanner.nextLine());
-        applicationLogger(file.toString());
-
+    private void importCardFile(String filename) {
+        File file = new File(filename);
         int cardsImported = 0;
 
         try (Scanner fileScanner = new Scanner(file)) {
@@ -270,10 +334,15 @@ public class Main {
         }
     }
 
-    private void exportCardListToFile() {
+    private String askExportFileName() {
         outputMsgAndLog("File name:");
-        File file = new File(userScanner.nextLine());
-        applicationLogger(file.toString());
+        String filename = userScanner.nextLine();
+        applicationLogger(filename);
+        return filename;
+    }
+
+    private void exportCardListToFile(String filename) {
+        File file = new File(filename);
 
         int numberOfSavedCards = 0;
 
@@ -329,13 +398,6 @@ public class Main {
                         "you've just written the definition of \"" + actualFlashcard.getQuestion() + "\"");
             }
 
-        }
-    }
-
-    public static void main(String[] args) {
-        Main main = new Main();
-        while (main.isUpAndRunning) {
-            main.runGameByAction();
         }
     }
 }
